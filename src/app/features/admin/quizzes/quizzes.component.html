@@ -1,1 +1,196 @@
-<p>quizzes works!</p>
+<section class="page">
+    <header class="page__head">
+        <div>
+            <h1 class="page__title">Quizzes</h1>
+            <p class="page__lead">Every quiz you have scheduled, running or finished.</p>
+        </div>
+        <a class="button button--mint" routerLink="/admin/quizzes/new">
+            <ion-icon name="add-outline"></ion-icon> Create quiz
+        </a>
+    </header>
+
+    <!-- Counts double as quick filters -->
+    <div class="stats" role="group" aria-label="Quick filters">
+        @for (q of quickFilters; track q.kind) {
+            <button
+                type="button"
+                class="stat"
+                [attr.data-tone]="q.tone"
+                [class.is-active]="isQuickActive(q.kind)"
+                [attr.aria-pressed]="isQuickActive(q.kind)"
+                (click)="applyQuickFilter(q.kind)"
+            >
+                <span class="stat__label">
+                    @if (q.kind === 'live') { <span class="dot" aria-hidden="true"></span> }
+                    {{ q.label }}
+                </span>
+                <span class="stat__value">{{ statValue(q.kind) ?? '\u2013' }}</span>
+            </button>
+        }
+    </div>
+
+    <!-- Filters -->
+    <form class="filters" [formGroup]="filters" (submit)="$event.preventDefault()" role="search">
+        <div class="filters__search">
+            <ion-icon name="search-outline"></ion-icon>
+            <input
+                class="control control--search"
+                type="search"
+                placeholder="Search by title"
+                aria-label="Search quizzes"
+                formControlName="search"
+            >
+        </div>
+
+        <select class="control" aria-label="Filter by category" formControlName="categoryId">
+            <option value="">All categories</option>
+            @for (category of categories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+            }
+        </select>
+
+        <select class="control" aria-label="Filter by difficulty" formControlName="difficulty">
+            <option value="">All difficulties</option>
+            <option value="EASY">Easy</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HARD">Hard</option>
+        </select>
+
+        <select class="control" aria-label="Sort quizzes" formControlName="sort">
+            @for (option of sortOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+            }
+        </select>
+    </form>
+
+    <div class="card" [class.is-loading]="state() === 'loading' && result()" [attr.aria-busy]="state() === 'loading'">
+        @if (state() === 'error') {
+            <!-- request failed -->
+            <div class="notice notice--danger" role="alert">
+                <div class="notice__icon"><ion-icon name="warning-outline"></ion-icon></div>
+                <div class="notice__body">
+                    <p class="notice__title">Couldn't load quizzes</p>
+                    <p class="notice__message">Something went wrong on our side. Please try again.</p>
+                </div>
+                <button type="button" class="button button--pink" (click)="retry()">
+                    <ion-icon name="refresh-outline"></ion-icon> Try again
+                </button>
+            </div>
+        } @else if (!result()) {
+            <!-- first load -->
+            <ul class="list" aria-label="Loading quizzes">
+                @for (n of skeletonRows; track n) {
+                    <li class="row row--skeleton" aria-hidden="true">
+                        <div class="row__quiz">
+                            <span class="skeleton skeleton--line"></span>
+                            <span class="skeleton skeleton--line skeleton--short"></span>
+                        </div>
+                        <span class="skeleton skeleton--line skeleton--tiny"></span>
+                        <span class="skeleton skeleton--line"></span>
+                        <span class="skeleton skeleton--pill"></span>
+                        <span></span>
+                    </li>
+                }
+            </ul>
+        } @else if (items().length === 0) {
+            @if (hasActiveFilters()) {
+                <!-- nothing matches -->
+                <div class="empty">
+                    <div class="empty__icon"><ion-icon name="search-outline"></ion-icon></div>
+                    <p class="empty__title">No quizzes match these filters</p>
+                    <p class="empty__message">Try a different search, or clear the filters to see every quiz.</p>
+                    <button type="button" class="button button--white" (click)="clearFilters()">Clear filters</button>
+                </div>
+            } @else {
+                <!-- no quizzes exist yet -->
+                <div class="empty">
+                    <div class="empty__icon"><ion-icon name="trophy-outline"></ion-icon></div>
+                    <p class="empty__title">No quizzes yet</p>
+                    <p class="empty__message">Create your first quiz and every verified user will be notified.</p>
+                    <a class="button button--mint" routerLink="/admin/quizzes/new">
+                        <ion-icon name="add-outline"></ion-icon> Create quiz
+                    </a>
+                </div>
+            }
+        } @else {
+            <div class="list__head" aria-hidden="true">
+                <span>Quiz</span><span>Questions</span><span>Starts</span><span>Status</span><span></span>
+            </div>
+
+            <ul class="list" aria-label="Quizzes">
+                @for (quiz of items(); track quiz.id) {
+                    @let phase = phaseOf(quiz);
+
+                    <li class="row">
+                        <div class="row__quiz">
+                            <a class="row__title" [routerLink]="['/admin/quizzes', quiz.id]">{{ quiz.title }}</a>
+                            <p class="row__sub">
+                                <span class="row__category">{{ quiz.category.name }}</span>
+                                <span class="tag" [attr.data-tone]="quiz.difficulty.toLowerCase()">{{ quiz.difficulty | titlecase }}</span>
+                            </p>
+                        </div>
+
+                        <div class="row__cell" data-label="Questions">{{ quiz.numberOfQuestions }}</div>
+
+                        <div class="row__cell row__cell--stack" data-label="Starts">
+                            <span class="row__date">{{ quiz.startTime | date: 'EEE d MMM, HH:mm' }}</span>
+                            <span class="row__rel">{{ timeInfo(quiz) }} &middot; {{ durationLabel(quiz) }}</span>
+                        </div>
+
+                        <div class="row__cell" data-label="Status">
+                            <span class="pill" [attr.data-phase]="phase">
+                                @if (phase === 'live') { <span class="dot dot--dark" aria-hidden="true"></span> }
+                                {{ phaseLabel(phase) }}
+                            </span>
+                        </div>
+
+                        <a class="row__go" [routerLink]="['/admin/quizzes', quiz.id]" [attr.aria-label]="'View ' + quiz.title">
+                            <ion-icon name="chevron-forward-outline"></ion-icon>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    @if (meta(); as m) {
+        @if (m.totalItems > 0 && state() !== 'error') {
+            <nav class="pager" aria-label="Pagination">
+                <p class="pager__range">Showing {{ rangeLabel() }}</p>
+
+                <div class="pager__controls">
+                    <label class="pager__size">
+                        <span>Rows</span>
+                        <select class="control control--small" [formControl]="pageSize">
+                            @for (size of pageSizes; track size) {
+                                <option [value]="size">{{ size }}</option>
+                            }
+                        </select>
+                    </label>
+
+                    <button
+                        type="button"
+                        class="button button--white button--icon"
+                        [disabled]="!m.hasPreviousPage || state() === 'loading'"
+                        (click)="goToPage(m.currentPage - 1)"
+                        aria-label="Previous page"
+                    >
+                        <ion-icon name="chevron-back-outline"></ion-icon>
+                    </button>
+
+                    <span class="pager__page">Page {{ m.currentPage }} of {{ m.totalPages }}</span>
+
+                    <button
+                        type="button"
+                        class="button button--white button--icon"
+                        [disabled]="!m.hasNextPage || state() === 'loading'"
+                        (click)="goToPage(m.currentPage + 1)"
+                        aria-label="Next page"
+                    >
+                        <ion-icon name="chevron-forward-outline"></ion-icon>
+                    </button>
+                </div>
+            </nav>
+        }
+    }
+</section>
