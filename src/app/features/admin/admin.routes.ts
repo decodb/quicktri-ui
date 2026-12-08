@@ -6,7 +6,7 @@ export const ADMIN_ROUTES: Routes = [
     // Admin pages
     {
         path: 'admin',
-        //canActivate: [authGuard, adminGuard],
+        canActivate: [authGuard, adminGuard],
         loadComponent: () =>
             import('./layout/layout.component').then((m) => m.LayoutComponent),
         children: [

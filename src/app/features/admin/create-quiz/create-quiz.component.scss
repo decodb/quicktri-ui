@@ -1,0 +1,526 @@
+@use '../../../../styles/index.scss' as *;
+
+$shadow-md: 5px 5px 0 $color-black;
+$two-columns: 70rem; // form + summary side by side from here
+
+// These styles are self-contained on purpose (form-field, control, button...),
+// so the page does not depend on how your global .input / .btn happen to look.
+
+:host {
+    display: block;
+}
+
+.page {
+    max-width: 72rem;
+    margin-inline: auto;
+
+    &__title {
+        margin: 0.25rem 0 0.25rem;
+        font-size: clamp(1.4rem, 4vw, 1.9rem);
+        font-weight: 700;
+        color: $color-black;
+    }
+
+    &__lead {
+        margin: 0 0 1.5rem;
+        font-size: 0.9rem;
+        color: $color-text-muted;
+    }
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    color: $color-text-muted;
+
+    a {
+        padding: 0.35rem 0;
+        color: $color-text-muted;
+        text-decoration: none;
+
+        &:hover {
+            color: $color-black;
+            text-decoration: underline;
+        }
+    }
+
+    span {
+        font-weight: 600;
+        color: $color-black;
+    }
+}
+
+// ---- Layout ---------------------------------------------------------------
+.layout {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+
+    @media (min-width: $two-columns) {
+        grid-template-columns: minmax(0, 1fr) 19rem;
+    }
+}
+
+.card {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 2px solid $color-border;
+    border-radius: 14px;
+    background: $color-white;
+}
+
+// ---- Form fields ----------------------------------------------------------
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    margin-bottom: 1rem;
+}
+
+.fieldset {
+    border: 0;
+    padding: 0;
+    margin-inline: 0;
+}
+
+.form-label {
+    padding: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $color-black;
+}
+
+.form-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.req {
+    color: $color-pink-tint-text;
+}
+
+.optional,
+.counter,
+.form-hint {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: $color-text-muted;
+}
+
+.form-hint {
+    margin: -0.25rem 0 0.25rem;
+}
+
+.control {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.75rem; // 44px touch target
+    padding: 0.55rem 0.75rem;
+    border: 1.5px solid $color-input-border;
+    border-radius: 8px;
+    background: $color-white;
+    font: inherit;
+    font-size: max(16px, 1rem); // stops iOS Safari zooming in on focus
+    color: $color-black;
+
+    &::placeholder {
+        color: $color-text-faint;
+    }
+
+    &:focus-visible {
+        outline: 3px solid rgba($color-action-primary, 0.6);
+        outline-offset: 1px;
+        border-color: $color-border;
+    }
+
+    &.is-invalid {
+        border-color: $color-action-secondary;
+    }
+
+    &--textarea {
+        resize: vertical;
+        min-height: 5rem;
+        line-height: 1.5;
+    }
+}
+
+.form-error {
+    margin: 0;
+    font-size: 0.78rem;
+    color: $color-pink-tint-text;
+}
+
+.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    color: $color-black;
+    cursor: pointer;
+}
+
+.row {
+    display: grid;
+    gap: 0 1rem;
+
+    @media (min-width: 36rem) {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+// ---- Question count stepper ----------------------------------------------
+.stepper {
+    display: flex;
+    gap: 0.4rem;
+
+    &__input {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        font-weight: 600;
+        appearance: textfield; // hide the browser's own up/down arrows
+
+        &::-webkit-outer-spin-button,
+        &::-webkit-inner-spin-button {
+            appearance: none;
+            margin: 0;
+        }
+    }
+
+    &__button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 1.5px solid $color-border;
+        border-radius: 8px;
+        background: $color-white;
+        font-size: 1.15rem;
+        color: $color-black;
+        cursor: pointer;
+
+        &:disabled {
+            border-color: $color-input-border;
+            color: $color-text-faint;
+            cursor: not-allowed;
+        }
+
+        &:focus-visible {
+            outline: 3px solid $color-black;
+            outline-offset: 2px;
+        }
+    }
+}
+
+// ---- Difficulty segmented control ----------------------------------------
+.segments {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+}
+
+.segment {
+    position: relative;
+    display: block;
+
+    // the radio is visually hidden but stays focusable and screen-reader friendly
+    input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        border: 1.5px solid $color-input-border;
+        border-radius: 9px;
+        font-size: 0.9rem;
+        color: $color-text-secondary;
+    }
+
+    input:checked + span {
+        border: 2px solid $color-border;
+        font-weight: 600;
+        color: $color-black;
+    }
+
+    input:focus-visible + span {
+        outline: 3px solid $color-black;
+        outline-offset: 2px;
+    }
+
+    &[data-tone='easy']   input:checked + span { background: $color-action-primary; }
+    &[data-tone='medium'] input:checked + span { background: $color-action-tertiary; }
+    &[data-tone='hard']   input:checked + span { background: $color-action-secondary; }
+}
+
+// ---- Buttons --------------------------------------------------------------
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid $color-divider;
+
+    // phones: full-width buttons, primary on top, pinned to the bottom of the screen
+    @media (max-width: 35.99rem) {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        flex-direction: column-reverse;
+        margin-inline: -0.25rem;
+        padding: 0.75rem 0.25rem max(0.75rem, env(safe-area-inset-bottom));
+        background: $color-white;
+    }
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.25rem;
+    border: 2px solid $color-border;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: $color-black;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+    &:hover:not(:disabled) {
+        transform: translate(-2px, -2px);
+        box-shadow: 3px 3px 0 $color-black;
+    }
+
+    &:active:not(:disabled) {
+        transform: none;
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $color-black;
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        opacity: 0.85;
+        cursor: not-allowed;
+    }
+
+    &--mint  { background: $color-action-primary; }
+    &--white { background: $color-white; }
+}
+
+.spinner {
+    width: 1rem;
+    height: 1rem;
+    animation: spin 0.7s linear infinite;
+
+    &__track { stroke: rgba($color-black, 0.25); }
+    &__head  { stroke: $color-black; }
+}
+
+// ---- Alerts ---------------------------------------------------------------
+.alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid;
+    border-radius: 12px;
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        font-size: 1rem;
+        color: $color-black;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    &__message {
+        margin: 0.15rem 0 0;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    &--success {
+        background: $color-mint-tint;
+        border-color: $color-action-primary;
+        .alert__icon { background: $color-action-primary; }
+        .alert__title { color: #04342c; }
+        .alert__message { color: #085041; }
+    }
+
+    &--info {
+        background: $color-white;
+        border-color: $color-border;
+        .alert__icon { background: $color-action-tertiary; }
+        .alert__title { color: $color-black; }
+        .alert__message { color: $color-text-secondary; }
+    }
+
+    &--warning {
+        background: $color-yellow-tint;
+        border-color: $color-action-tertiary;
+        .alert__icon { background: $color-action-tertiary; }
+        .alert__title { color: #412402; }
+        .alert__message { color: $color-yellow-tint-text; }
+    }
+
+    &--danger {
+        background: $color-pink-tint;
+        border-color: $color-action-secondary;
+        .alert__icon { background: $color-action-secondary; }
+        .alert__title { color: #4b1528; }
+        .alert__message { color: $color-pink-tint-text; }
+    }
+}
+
+// ---- Success view ---------------------------------------------------------
+.done {
+    max-width: 40rem;
+}
+
+.facts {
+    display: grid;
+    gap: 0.75rem 1.5rem;
+    margin: 0 0 0.5rem;
+
+    @media (min-width: 30rem) {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    dt {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: $color-text-muted;
+    }
+
+    dd {
+        margin: 0.15rem 0 0;
+        font-size: 0.92rem;
+        color: $color-black;
+    }
+}
+
+// ---- "What happens next" summary -----------------------------------------
+.summary {
+    padding: 1.1rem;
+    border: 2px solid $color-border;
+    border-radius: 14px;
+    background: $color-yellow-tint;
+    box-shadow: $shadow-md;
+
+    @media (min-width: $two-columns) {
+        position: sticky;
+        top: 1.5rem;
+    }
+
+    &__title {
+        margin: 0 0 1rem;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: $color-black;
+    }
+
+    &__note {
+        display: flex;
+        gap: 0.5rem;
+        margin: 1rem 0 0;
+        padding: 0.65rem 0.75rem;
+        border: 1.5px solid $color-border;
+        border-radius: 8px;
+        background: $color-white;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        color: $color-text-secondary;
+
+        ion-icon {
+            flex-shrink: 0;
+            margin-top: 0.1rem;
+            font-size: 1rem;
+        }
+    }
+}
+
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 0.65rem;
+    }
+
+    p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: $color-black;
+    }
+
+    &__num {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 2px solid $color-border;
+        border-radius: 50%;
+        background: $color-white;
+        font-size: 0.72rem;
+        font-weight: 700;
+
+        &--mint { background: $color-action-primary; }
+        &--pink { background: $color-action-secondary; }
+    }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button { transition: none; }
+    .button:hover:not(:disabled) { transform: none; box-shadow: none; }
+    .spinner { animation-duration: 2s; }
+}

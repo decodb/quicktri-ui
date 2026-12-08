@@ -1,1 +1,287 @@
-<p>create-quiz works!</p>
+<section class="page">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/admin/quizzes">Quizzes</a>
+        <ion-icon name="chevron-forward-outline"></ion-icon>
+        <span aria-current="page">Create quiz</span>
+    </nav>
+
+    <h1 class="page__title">Create a quiz</h1>
+    <p class="page__lead">Questions are pulled from Open Trivia DB for the category and difficulty you pick.</p>
+
+    @if (created(); as quiz) {
+        <!-- 201: quiz created -->
+        <div class="card done">
+            <div class="alert alert--success" role="status">
+                <div class="alert__icon"><ion-icon name="checkmark-outline"></ion-icon></div>
+                <div>
+                    <p class="alert__title">Quiz created</p>
+                    <p class="alert__message">
+                        <strong>{{ quiz.title }}</strong> is scheduled with {{ quiz.numberOfQuestions }} questions.
+                    </p>
+                </div>
+            </div>
+
+            @if (quiz.notifications === 'scheduled') {
+                <div class="alert alert--info" role="status">
+                    <div class="alert__icon"><ion-icon name="mail-outline"></ion-icon></div>
+                    <div>
+                        <p class="alert__title">Emails are on their way</p>
+                        <p class="alert__message">
+                            Verified users are being notified now, and a reminder goes out 15 minutes before the start.
+                        </p>
+                    </div>
+                </div>
+            } @else {
+                <div class="alert alert--warning" role="alert">
+                    <div class="alert__icon"><ion-icon name="alert-circle-outline"></ion-icon></div>
+                    <div>
+                        <p class="alert__title">Quiz saved, but emails were not queued</p>
+                        <p class="alert__message">
+                            Users will not be notified automatically. Check that Redis is reachable and contact whoever runs the server.
+                        </p>
+                    </div>
+                </div>
+            }
+
+            <dl class="facts">
+                <div><dt>Category</dt><dd>{{ quiz.category.name }}</dd></div>
+                <div><dt>Difficulty</dt><dd>{{ quiz.difficulty }}</dd></div>
+                <div><dt>Starts</dt><dd>{{ quiz.startTime | date: 'EEE d MMM y, HH:mm' }}</dd></div>
+                <div><dt>Ends</dt><dd>{{ quiz.endTime | date: 'EEE d MMM y, HH:mm' }}</dd></div>
+            </dl>
+
+            <div class="actions">
+                <button type="button" class="button button--white" (click)="createAnother()">Create another</button>
+                <a class="button button--mint" [routerLink]="['/admin/quizzes', quiz.id]">View quiz</a>
+            </div>
+        </div>
+    } @else {
+        <div class="layout">
+            <form class="card" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+
+                @if (submitError(); as err) {
+                    <div
+                        class="alert"
+                        [class.alert--warning]="err.tone === 'warning'"
+                        [class.alert--danger]="err.tone === 'danger'"
+                        role="alert"
+                    >
+                        <div class="alert__icon">
+                            <ion-icon [name]="err.tone === 'warning' ? 'alert-circle-outline' : 'warning-outline'"></ion-icon>
+                        </div>
+                        <div>
+                            <p class="alert__title">{{ err.title }}</p>
+                            <p class="alert__message">{{ err.message }}</p>
+                        </div>
+                    </div>
+                }
+
+                <!-- Title -->
+                <div class="form-field">
+                    <label class="form-label" for="title">Title <span class="req">*</span></label>
+                    <input
+                        id="title"
+                        class="control"
+                        [class.is-invalid]="invalid('title')"
+                        type="text"
+                        maxlength="120"
+                        placeholder="eg. General Knowledge Showdown"
+                        formControlName="title"
+                    >
+                    @if (hasError('title', 'required')) {
+                        <p class="form-error">A title is required</p>
+                    }
+                </div>
+
+                <!-- Description -->
+                <div class="form-field">
+                    <div class="form-label-row">
+                        <label class="form-label" for="description">Description <span class="optional">(optional)</span></label>
+                        <span class="counter">{{ form.controls.description.value.length }} / 500</span>
+                    </div>
+                    <textarea
+                        id="description"
+                        class="control control--textarea"
+                        [class.is-invalid]="invalid('description')"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="A short line players will see"
+                        formControlName="description"
+                    ></textarea>
+                </div>
+
+                <!-- Category + question count -->
+                <div class="row">
+                    <div class="form-field">
+                        <label class="form-label" for="categoryId">Category <span class="req">*</span></label>
+                        <select
+                            id="categoryId"
+                            class="control"
+                            [class.is-invalid]="invalid('categoryId')"
+                            formControlName="categoryId"
+                        >
+                            <option value="" disabled>
+                                {{ categoriesState() === 'loading' ? 'Loading categories...' : 'Select a category' }}
+                            </option>
+                            @for (category of categories(); track category.id) {
+                                <option [value]="category.id">{{ category.name }}</option>
+                            }
+                        </select>
+                        @if (categoriesState() === 'error') {
+                            <p class="form-error">
+                                Couldn't load categories.
+                                <button type="button" class="link" (click)="loadCategories()">Try again</button>
+                            </p>
+                        }
+                        @if (hasError('categoryId', 'required')) {
+                            <p class="form-error">Pick a category</p>
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label class="form-label" for="numberOfQuestions">Questions <span class="req">*</span></label>
+                        <div class="stepper">
+                            <button
+                                type="button"
+                                class="stepper__button"
+                                (click)="step(-1)"
+                                [disabled]="form.controls.numberOfQuestions.value <= 1"
+                                aria-label="One fewer question"
+                            >
+                                <ion-icon name="remove-outline"></ion-icon>
+                            </button>
+                            <input
+                                id="numberOfQuestions"
+                                class="control stepper__input"
+                                [class.is-invalid]="invalid('numberOfQuestions')"
+                                type="number"
+                                inputmode="numeric"
+                                min="1"
+                                [max]="maxQuestions"
+                                formControlName="numberOfQuestions"
+                            >
+                            <button
+                                type="button"
+                                class="stepper__button"
+                                (click)="step(1)"
+                                [disabled]="form.controls.numberOfQuestions.value >= maxQuestions"
+                                aria-label="One more question"
+                            >
+                                <ion-icon name="add-outline"></ion-icon>
+                            </button>
+                        </div>
+                        @if (invalid('numberOfQuestions')) {
+                            <p class="form-error">Choose between 1 and {{ maxQuestions }} questions</p>
+                        }
+                    </div>
+                </div>
+
+                <!-- Difficulty -->
+                <fieldset class="form-field fieldset">
+                    <legend class="form-label">Difficulty <span class="req">*</span></legend>
+                    <div class="segments">
+                        @for (d of difficulties; track d.value) {
+                            <label class="segment" [attr.data-tone]="d.tone">
+                                <input type="radio" formControlName="difficulty" [value]="d.value">
+                                <span>{{ d.label }}</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+
+                <!-- Schedule -->
+                <div class="row">
+                    <div class="form-field">
+                        <label class="form-label" for="startTime">Starts <span class="req">*</span></label>
+                        <input
+                            id="startTime"
+                            class="control"
+                            [class.is-invalid]="invalid('startTime') || scheduleError('startInPast', 'startTime')"
+                            type="datetime-local"
+                            [min]="minDateTime"
+                            formControlName="startTime"
+                        >
+                        @if (hasError('startTime', 'required')) {
+                            <p class="form-error">Pick a start time</p>
+                        }
+                        @if (scheduleError('startInPast', 'startTime')) {
+                            <p class="form-error">The start time must be in the future</p>
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label class="form-label" for="endTime">Ends <span class="req">*</span></label>
+                        <input
+                            id="endTime"
+                            class="control"
+                            [class.is-invalid]="invalid('endTime') || scheduleError('endBeforeStart', 'endTime')"
+                            type="datetime-local"
+                            [min]="form.controls.startTime.value || minDateTime"
+                            formControlName="endTime"
+                        >
+                        @if (hasError('endTime', 'required')) {
+                            <p class="form-error">Pick an end time</p>
+                        }
+                        @if (scheduleError('endBeforeStart', 'endTime')) {
+                            <p class="form-error">The end time must be after the start time</p>
+                        }
+                    </div>
+                </div>
+                <p class="form-hint">Times are in your timezone ({{ timeZone }}).</p>
+
+                <div class="actions">
+                    <a class="button button--white" routerLink="/admin/quizzes">Cancel</a>
+                    <button type="submit" class="button button--mint" [disabled]="submitState() === 'loading'">
+                        @if (submitState() === 'loading') {
+                            <svg class="spinner" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle class="spinner__track" cx="12" cy="12" r="9" fill="none" stroke-width="3" />
+                                <path class="spinner__head" d="M21 12a9 9 0 0 0-9-9" fill="none" stroke-width="3" stroke-linecap="round" />
+                            </svg>
+                            <span>Fetching questions...</span>
+                        } @else {
+                            <span>Create quiz</span>
+                        }
+                    </button>
+                </div>
+            </form>
+
+            <!-- Live summary -->
+            <aside class="summary" aria-label="What happens next">
+                <h2 class="summary__title">What happens next</h2>
+
+                @if (summary(); as s) {
+                    <ol class="steps">
+                        <li>
+                            <span class="steps__num steps__num--mint">1</span>
+                            <p>
+                                {{ s.questions }} {{ s.difficulty }} questions are pulled from Open Trivia DB@if (s.category) { for <strong>{{ s.category }}</strong>}.
+                            </p>
+                        </li>
+                        <li>
+                            <span class="steps__num steps__num--pink">2</span>
+                            <p>An announcement email goes to all verified users as soon as you create the quiz.</p>
+                        </li>
+                        <li>
+                            <span class="steps__num">3</span>
+                            @if (s.reminderAt && s.reminderSkipped) {
+                                <p>No reminder email: the quiz starts in under 15 minutes, so the announcement is the heads-up.</p>
+                            } @else if (s.reminderAt) {
+                                <p>A reminder email follows at <strong>{{ s.reminderAt | date: 'EEE d MMM, HH:mm' }}</strong>, 15 minutes before the start.</p>
+                            } @else {
+                                <p>A reminder email goes out 15 minutes before the start.</p>
+                            }
+                        </li>
+                    </ol>
+
+                    <p class="summary__note">
+                        <ion-icon name="information-circle-outline"></ion-icon>
+                        <span>
+                            @if (s.durationMin) { The quiz window is <strong>{{ durationLabel(s.durationMin) }}</strong>. }
+                            Late joiners still start at question 1, and everyone is removed at the end time.
+                        </span>
+                    </p>
+                }
+            </aside>
+        </div>
+    }
+</section>
