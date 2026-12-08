@@ -1,0 +1,556 @@
+@use '../../../../styles/index.scss' as *; 
+
+$shadow-sm: 3px 3px 0 $color-black;
+$shadow-md: 4px 4px 0 $color-black;
+$table: 56rem; // below this, each user becomes a card instead of a table row
+$columns: minmax(0, 2.4fr) 6.5rem 7.5rem 7.5rem 6.5rem; // user | role | status | last active | joined
+
+// Self-contained on purpose (control, button, pill...), so the page does not
+// depend on how your global .input / .btn happen to look.
+
+:host {
+    display: block;
+}
+
+.page {
+    max-width: 72rem;
+    margin-inline: auto;
+
+    &__title {
+        margin: 0 0 0.25rem;
+        font-size: clamp(1.4rem, 4vw, 1.9rem);
+        font-weight: 700;
+        color: $color-black;
+    }
+
+    &__lead {
+        margin: 0 0 1.25rem;
+        font-size: 0.9rem;
+        color: $color-text-muted;
+    }
+}
+
+// ---- Counts / quick filters -----------------------------------------------
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+
+    @media (min-width: 48rem) {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.8rem 0.9rem;
+    border: 2px solid $color-border;
+    border-radius: 12px;
+    background: $color-white;
+    font: inherit;
+    text-align: left;
+    color: $color-black;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+    &[data-tone='mint']   { background: $color-mint-tint; }
+    &[data-tone='yellow'] { background: $color-yellow-tint; }
+    &[data-tone='pink']   { background: $color-pink-tint; }
+
+    &__label {
+        font-size: 0.75rem;
+        color: $color-text-secondary;
+    }
+
+    &__value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: $shadow-sm;
+    }
+
+    &.is-active {
+        transform: translate(-2px, -2px);
+        box-shadow: $shadow-md;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $color-black;
+        outline-offset: 3px;
+    }
+}
+
+// ---- Filters --------------------------------------------------------------
+.filters {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+
+    @media (min-width: 36rem) {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    @media (min-width: 64rem) {
+        grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    }
+
+    &__search {
+        position: relative;
+
+        @media (min-width: 36rem) and (max-width: 63.99rem) {
+            grid-column: 1 / -1;
+        }
+
+        ion-icon {
+            position: absolute;
+            top: 50%;
+            left: 0.8rem;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            color: $color-text-muted;
+            pointer-events: none;
+        }
+    }
+}
+
+.control {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.75rem; // 44px touch target
+    padding: 0.55rem 0.75rem;
+    border: 1.5px solid $color-input-border;
+    border-radius: 8px;
+    background: $color-white;
+    font: inherit;
+    font-size: max(16px, 1rem); // stops iOS Safari zooming in on focus
+    color: $color-black;
+
+    &::placeholder {
+        color: $color-text-faint;
+    }
+
+    &:focus-visible {
+        outline: 3px solid rgba($color-action-primary, 0.6);
+        outline-offset: 1px;
+        border-color: $color-border;
+    }
+
+    &--search {
+        padding-left: 2.4rem;
+    }
+
+    &--small {
+        width: auto;
+        min-height: 2.5rem;
+        padding-block: 0.35rem;
+    }
+}
+
+// ---- Card + list ----------------------------------------------------------
+.card {
+    overflow: hidden;
+    border: 2px solid $color-border;
+    border-radius: 14px;
+    background: $color-white;
+    transition: opacity 0.15s ease;
+
+    // while paging or filtering the old rows stay visible, just dimmed
+    &.is-loading {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &__head {
+        display: none;
+
+        @media (min-width: $table) {
+            display: grid;
+            grid-template-columns: $columns;
+            gap: 1rem;
+            padding: 0.65rem 1.1rem;
+            border-bottom: 2px solid $color-border;
+            background: #fafafa;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: $color-text-muted;
+        }
+    }
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 1fr 1fr; // phones: user on top, details underneath
+    gap: 0.7rem 1rem;
+    padding: 1rem;
+    border-bottom: 1px solid $color-divider;
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    @media (min-width: $table) {
+        grid-template-columns: $columns;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.8rem 1.1rem;
+
+        &:hover:not(.row--skeleton) {
+            background: rgba($color-black, 0.03);
+        }
+    }
+
+    &__user {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+        grid-column: 1 / -1;
+
+        @media (min-width: $table) {
+            grid-column: auto;
+        }
+    }
+
+    &__who {
+        min-width: 0;
+        flex: 1;
+    }
+
+    &__name,
+    &__email {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__name {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: $color-black;
+    }
+
+    &__email {
+        font-size: 0.8rem;
+        color: $color-text-muted;
+    }
+
+    &__cell {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        min-width: 0;
+
+        // phones: label each value, since there is no header row
+        &::before {
+            content: attr(data-label);
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: $color-text-muted;
+        }
+
+        @media (min-width: $table) {
+            flex-direction: row;
+            align-items: center;
+
+            &::before {
+                display: none;
+            }
+        }
+    }
+
+    &__meta {
+        font-size: 0.85rem;
+        color: $color-text-secondary;
+    }
+}
+
+// ---- Avatar + pills -------------------------------------------------------
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    overflow: hidden;
+    border: 2px solid $color-border;
+    border-radius: 50%;
+    background: $color-white;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: $color-black;
+
+    &[data-tone='mint']   { background: $color-action-primary; }
+    &[data-tone='pink']   { background: $color-action-secondary; }
+    &[data-tone='yellow'] { background: $color-action-tertiary; }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.7rem;
+    border: 1.5px solid $color-border;
+    border-radius: 999px;
+    background: $color-white;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: $color-black;
+
+    &--admin      { background: $color-action-secondary; }
+    &--verified   { background: $color-action-primary; }
+    &--unverified { background: $color-action-tertiary; }
+}
+
+// ---- Skeleton loading rows ------------------------------------------------
+.skeleton {
+    display: block;
+    border-radius: 6px;
+    background: linear-gradient(90deg, $color-divider 25%, #f6f6f8 50%, $color-divider 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+
+    &.avatar {
+        border-color: $color-divider;
+        background: $color-divider;
+    }
+
+    &--line {
+        height: 0.8rem;
+        width: 80%;
+        margin-block: 0.2rem;
+    }
+
+    &--short {
+        width: 50%;
+    }
+
+    &--pill {
+        height: 1.4rem;
+        width: 4.5rem;
+        border-radius: 999px;
+    }
+}
+
+// ---- Empty + error states -------------------------------------------------
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem;
+    text-align: center;
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 3.25rem;
+        height: 3.25rem;
+        margin-bottom: 0.9rem;
+        border: 2px solid $color-border;
+        border-radius: 50%;
+        background: $color-yellow-tint;
+        font-size: 1.5rem;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        color: $color-black;
+    }
+
+    &__message {
+        max-width: 22rem;
+        margin: 0.25rem 0 1.1rem;
+        font-size: 0.85rem;
+        line-height: 1.5;
+        color: $color-text-muted;
+    }
+}
+
+.notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1.5px solid;
+    border-radius: 12px;
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        font-size: 1rem;
+        color: $color-black;
+    }
+
+    &__body {
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    &__message {
+        margin: 0.15rem 0 0;
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }
+
+    &--danger {
+        background: $color-pink-tint;
+        border-color: $color-action-secondary;
+
+        .notice__icon { background: $color-action-secondary; }
+        .notice__title { color: #4b1528; }
+        .notice__message { color: $color-pink-tint-text; }
+    }
+}
+
+// ---- Pagination -----------------------------------------------------------
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-top: 1rem;
+
+    &__range {
+        margin: 0;
+        font-size: 0.85rem;
+        color: $color-text-muted;
+    }
+
+    &__controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    &__size {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-right: 0.4rem;
+        font-size: 0.8rem;
+        color: $color-text-muted;
+    }
+
+    &__page {
+        min-width: 6.5rem;
+        font-size: 0.85rem;
+        text-align: center;
+        color: $color-black;
+    }
+}
+
+// ---- Buttons --------------------------------------------------------------
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.25rem;
+    border: 2px solid $color-border;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $color-black;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+    &:hover:not(:disabled) {
+        transform: translate(-2px, -2px);
+        box-shadow: $shadow-sm;
+    }
+
+    &:active:not(:disabled) {
+        transform: none;
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $color-black;
+        outline-offset: 3px;
+    }
+
+    &:disabled {
+        border-color: $color-input-border;
+        color: $color-text-faint;
+        cursor: not-allowed;
+    }
+
+    &--white { background: $color-white; }
+    &--pink  { background: $color-action-secondary; }
+
+    &--icon {
+        width: 2.75rem;
+        padding: 0;
+        font-size: 1.15rem;
+    }
+}
+
+// ---- Motion ---------------------------------------------------------------
+@keyframes shimmer {
+    to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stat,
+    .button,
+    .card {
+        transition: none;
+    }
+
+    .stat:hover,
+    .stat.is-active,
+    .button:hover:not(:disabled) {
+        transform: none;
+    }
+
+    .skeleton {
+        animation: none;
+    }
+}
