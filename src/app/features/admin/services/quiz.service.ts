@@ -50,6 +50,20 @@ export interface QuizListItem {
   category: { id: string; name: string };
 }
 
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  type: 'MCQ' | 'TRUE_FALSE';
+  options: string[];
+  correctAnswer: string;
+}
+
+export interface QuizDetail extends QuizListItem {
+  createdBy: { firstName: string; lastName: string };
+  questions: QuizQuestion[];
+  participants: number;
+}
+
 export interface QuizzesSummary {
   total: number;
   upcoming: number;
@@ -89,6 +103,10 @@ export class QuizService {
     }
 
     return this.http.get<PaginatedResponse<QuizListItem>>(this.baseUrl, { params });
+  }
+
+  getById(id: string): Observable<QuizDetail> {
+    return this.http.get<QuizDetail>(`${this.baseUrl}/${id}`);
   }
 
   getSummary(): Observable<QuizzesSummary> {

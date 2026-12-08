@@ -1,1 +1,67 @@
-<p>quiz-detail works!</p>
+<section class="page">
+  <a class="back" routerLink="/admin/quizzes">
+    <ion-icon name="arrow-back-outline"></ion-icon> Back to quizzes
+  </a>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="notice" role="status">Loading quiz...</p>
+    }
+    @case ('missing') {
+      <p class="notice">This quiz doesn't exist. Pick another from the quizzes list.</p>
+    }
+    @case ('error') {
+      <div class="notice" role="alert">
+        <p>The quiz could not be loaded.</p>
+        <button type="button" class="btn" (click)="retry()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (quiz(); as q) {
+        <header class="head">
+          <span class="pill" [attr.data-phase]="q.phase">{{ q.phase | titlecase }}</span>
+          <h1>{{ q.title }}</h1>
+          @if (q.description) {
+            <p>{{ q.description }}</p>
+          }
+        </header>
+
+        <dl class="facts">
+          <div><dt>Category</dt><dd>{{ q.category.name }}</dd></div>
+          <div><dt>Difficulty</dt><dd>{{ q.difficulty | titlecase }}</dd></div>
+          <div><dt>Starts</dt><dd>{{ q.startTime | date: 'd MMM y, HH:mm' }}</dd></div>
+          <div><dt>Ends</dt><dd>{{ q.endTime | date: 'd MMM y, HH:mm' }}</dd></div>
+          <div><dt>Participants</dt><dd>{{ q.participants }}</dd></div>
+          <div><dt>Created by</dt><dd>{{ q.createdBy.firstName }} {{ q.createdBy.lastName }}</dd></div>
+        </dl>
+
+        <div class="toolbar">
+          <h2>{{ q.questions.length }} questions</h2>
+          <button type="button" class="btn" [attr.aria-pressed]="showAnswers()" (click)="toggleAnswers()">
+            {{ showAnswers() ? 'Hide answers' : 'Show answers' }}
+          </button>
+        </div>
+
+        <ol class="questions">
+          @for (question of q.questions; track question.id) {
+            <li class="question">
+              <p class="question__text">{{ question.text }}</p>
+              <ul class="options">
+                @for (option of question.options; track option) {
+                  @let correct = showAnswers() && option === question.correctAnswer;
+                  <li [class.is-correct]="correct">
+                    <strong>{{ letters[$index] }}</strong>
+                    <span>{{ option }}</span>
+                    @if (correct) {
+                      <ion-icon name="checkmark-circle" aria-label="Correct answer"></ion-icon>
+                    }
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ol>
+      }
+    }
+  }
+</section>
