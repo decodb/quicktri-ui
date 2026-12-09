@@ -1,1 +1,331 @@
-<p>dashboard works!</p>
+
+<section class="page">
+    <header class="page__head">
+        <div>
+            <h1 class="page__title">
+                {{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }}
+            </h1>
+            <p class="page__lead">
+                {{ now() | date: 'EEEE d MMMM' }}
+                @if (data(); as d) {
+                    &middot; Updated {{ d.generatedAt | date: 'HH:mm' }}
+                }
+            </p>
+        </div>
+
+        <div class="page__actions">
+            <button
+                type="button"
+                class="button button--white button--icon"
+                [class.is-spinning]="refreshing()"
+                [disabled]="refreshing()"
+                (click)="refresh()"
+                aria-label="Refresh dashboard"
+            >
+                <ion-icon name="refresh-outline"></ion-icon>
+            </button>
+            <a class="button button--mint" routerLink="/admin/quizzes/new">
+                <ion-icon name="add-outline"></ion-icon> Create quiz
+            </a>
+        </div>
+    </header>
+
+    @if (state() === 'error') {
+        <div class="notice notice--danger" role="alert">
+            <div class="notice__icon"><ion-icon name="warning-outline"></ion-icon></div>
+            <div class="notice__body">
+                <p class="notice__title">Couldn't load the dashboard</p>
+                <p class="notice__message">Something went wrong on our side. Please try again.</p>
+            </div>
+            <button type="button" class="button button--pink" (click)="refresh()">
+                <ion-icon name="refresh-outline"></ion-icon> Try again
+            </button>
+        </div>
+    } @else if (!data()) {
+        <!-- First load -->
+        <div class="stats" aria-hidden="true">
+            @for (n of [1, 2, 3, 4]; track n) {
+                <div class="stat stat--skeleton">
+                    <span class="skeleton skeleton--line skeleton--short"></span>
+                    <span class="skeleton skeleton--big"></span>
+                </div>
+            }
+        </div>
+
+        <div class="featured featured--skeleton" aria-hidden="true">
+            <span class="skeleton skeleton--line skeleton--short"></span>
+            <span class="skeleton skeleton--title"></span>
+            <span class="skeleton skeleton--line"></span>
+        </div>
+
+        <div class="panels" aria-hidden="true">
+            @for (n of [1, 2]; track n) {
+                <div class="panel">
+                    @for (row of skeletonRows; track row) {
+                        <div class="item">
+                            <span class="skeleton skeleton--line"></span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    } @else {
+        @if (data(); as d) {
+
+            <!-- Unverified users -->
+            @if (d.stats.users.unverified > 0) {
+                <div class="notice notice--warning" role="status">
+                    <div class="notice__icon"><ion-icon name="mail-outline"></ion-icon></div>
+                    <div class="notice__body">
+                        <p class="notice__title">
+                            {{ d.stats.users.unverified }}
+                            {{ d.stats.users.unverified === 1 ? 'user has not' : 'users have not' }}
+                            verified their email
+                        </p>
+                        <p class="notice__message">
+                            Only verified users receive quiz announcements and reminders.
+                        </p>
+                    </div>
+                    <a class="button button--white button--small" routerLink="/admin/users">
+                        View users
+                    </a>
+                </div>
+            }
+
+            <!-- Stats -->
+            <div class="stats">
+                <a class="stat" data-tone="mint" routerLink="/admin/quizzes">
+                    <span class="stat__label">Upcoming</span>
+                    <span class="stat__value">{{ d.stats.quizzes.upcoming }}</span>
+                    <span class="stat__hint">scheduled quizzes</span>
+                </a>
+
+                <a class="stat" data-tone="pink" routerLink="/admin/quizzes">
+                    <span class="stat__label">
+                        <span class="dot" aria-hidden="true"></span> Live now
+                    </span>
+                    <span class="stat__value">{{ d.stats.quizzes.live }}</span>
+                    <span class="stat__hint">in progress</span>
+                </a>
+
+                <a class="stat" data-tone="grey" routerLink="/admin/quizzes">
+                    <span class="stat__label">Completed</span>
+                    <span class="stat__value">{{ d.stats.quizzes.completed }}</span>
+                    <span class="stat__hint">of {{ d.stats.quizzes.total }} quizzes</span>
+                </a>
+
+                <a class="stat" data-tone="white" routerLink="/admin/users">
+                    <span class="stat__label">Verified users</span>
+                    <span class="stat__value">{{ d.stats.users.verified }}</span>
+                    <span class="stat__hint">of {{ d.stats.users.total }} registered</span>
+                </a>
+            </div>
+
+            <!-- Featured quiz -->
+            @if (d.featured; as f) {
+                @let phase = phaseOf(f);
+
+                <section class="featured" [attr.data-phase]="phase" aria-label="Next quiz">
+                    <div class="featured__main">
+                        <p class="featured__eyebrow">
+                            @if (phase === 'live') {
+                                <span class="dot dot--dark" aria-hidden="true"></span> Live now
+                            } @else if (phase === 'upcoming') {
+                                Next quiz
+                            } @else {
+                                Just finished
+                            }
+                        </p>
+
+                        <h2 class="featured__title">{{ f.title }}</h2>
+
+                        <ul class="featured__meta">
+                            <li>{{ f.category.name }}</li>
+                            <li>
+                                <span class="tag" [attr.data-tone]="f.difficulty.toLowerCase()">
+                                    {{ f.difficulty | titlecase }}
+                                </span>
+                            </li>
+                            <li>{{ f.numberOfQuestions }} questions</li>
+                        </ul>
+
+                        <p class="featured__note">
+                            <ion-icon
+                                [name]="phase === 'upcoming' ? 'notifications-outline' : 'time-outline'"
+                            ></ion-icon>
+                            {{ note(f) }}
+                        </p>
+                    </div>
+
+                    <div class="featured__side">
+                        <div class="clock">
+                            <span class="clock__label">{{ clockLabel(f) }}</span>
+                            <span class="clock__value">{{ clockValue(f) }}</span>
+                        </div>
+
+                        <a class="button button--white" [routerLink]="['/admin/quizzes', f.id]">
+                            View quiz <ion-icon name="arrow-forward-outline"></ion-icon>
+                        </a>
+                    </div>
+                </section>
+            } @else {
+                <section class="featured featured--empty" aria-label="Next quiz">
+                    <div class="featured__main">
+                        <p class="featured__eyebrow">Nothing scheduled</p>
+                        <h2 class="featured__title">No upcoming quizzes</h2>
+                        <p class="featured__note">
+                            Create one and every verified user will be notified.
+                        </p>
+                    </div>
+
+                    <div class="featured__side">
+                        <a class="button button--white" routerLink="/admin/quizzes/new">
+                            <ion-icon name="add-outline"></ion-icon> Create quiz
+                        </a>
+                    </div>
+                </section>
+            }
+
+            <div class="layout">
+                <div class="layout__main">
+
+                    <!-- Coming up -->
+                    <section class="panel" aria-labelledby="coming-up-title">
+                        <header class="panel__head">
+                            <h2 id="coming-up-title" class="panel__title">Coming up</h2>
+                            <a class="panel__link" routerLink="/admin/quizzes">
+                                View all <ion-icon name="arrow-forward-outline"></ion-icon>
+                            </a>
+                        </header>
+
+                        @if (d.comingUp.length > 0) {
+                            <ul class="list">
+                                @for (quiz of d.comingUp; track quiz.id) {
+                                    @let phase = phaseOf(quiz);
+
+                                    <li class="item">
+                                        <div class="item__main">
+                                            <a class="item__title" [routerLink]="['/admin/quizzes', quiz.id]">
+                                                {{ quiz.title }}
+                                            </a>
+                                            <p class="item__sub">
+                                                <span class="item__ellipsis">{{ quiz.category.name }}</span>
+                                                <span class="tag" [attr.data-tone]="quiz.difficulty.toLowerCase()">
+                                                    {{ quiz.difficulty | titlecase }}
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <div class="item__aside">
+                                            <span class="pill" [attr.data-phase]="phase">
+                                                @if (phase === 'live') {
+                                                    <span class="dot dot--dark" aria-hidden="true"></span>
+                                                }
+                                                {{ phaseLabel(phase) }}
+                                            </span>
+                                            <span class="item__when">
+                                                {{ quiz.startTime | date: 'EEE d MMM, HH:mm' }}
+                                            </span>
+                                            <span class="item__rel">{{ relative(quiz) }}</span>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        } @else {
+                            <p class="panel__empty">Nothing else is scheduled.</p>
+                        }
+                    </section>
+
+                    <!-- Recently finished -->
+                    <section class="panel" aria-labelledby="finished-title">
+                        <header class="panel__head">
+                            <h2 id="finished-title" class="panel__title">Recently finished</h2>
+                        </header>
+
+                        @if (d.recentlyFinished.length > 0) {
+                            <ul class="list">
+                                @for (quiz of d.recentlyFinished; track quiz.id) {
+                                    <li class="item">
+                                        <div class="item__main">
+                                            <a class="item__title" [routerLink]="['/admin/quizzes', quiz.id]">
+                                                {{ quiz.title }}
+                                            </a>
+                                            <p class="item__sub">
+                                                <span class="item__ellipsis">{{ quiz.category.name }}</span>
+                                                <span class="tag" [attr.data-tone]="quiz.difficulty.toLowerCase()">
+                                                    {{ quiz.difficulty | titlecase }}
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <div class="item__aside">
+                                            @if (quiz.winner; as w) {
+                                                <span class="winner">
+                                                    <ion-icon name="trophy-outline"></ion-icon>
+                                                    {{ w.firstName }} {{ w.lastName }}
+                                                </span>
+                                                <span class="item__rel">{{ w.finalScore }} pts</span>
+                                            } @else {
+                                                <span class="item__rel">No results recorded</span>
+                                            }
+
+                                            <span class="item__rel">{{ endedAgo(quiz) }}</span>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        } @else {
+                            <p class="panel__empty">No quiz has finished yet.</p>
+                        }
+                    </section>
+                </div>
+
+                <!-- Newest users -->
+                <aside class="layout__side">
+                    <section class="panel" aria-labelledby="users-title">
+                        <header class="panel__head">
+                            <h2 id="users-title" class="panel__title">New users</h2>
+                            <a class="panel__link" routerLink="/admin/users">
+                                View all <ion-icon name="arrow-forward-outline"></ion-icon>
+                            </a>
+                        </header>
+
+                        @if (d.recentUsers.length > 0) {
+                            <ul class="list">
+                                @for (user of d.recentUsers; track user.id) {
+                                    <li class="item item--user">
+                                        <span class="avatar" [attr.data-tone]="avatarTone(user.id)" aria-hidden="true">
+                                            @if (user.avatarUrl) {
+                                                <img [src]="user.avatarUrl" alt="">
+                                            } @else {
+                                                {{ initials(user.firstName, user.lastName) }}
+                                            }
+                                        </span>
+
+                                        <div class="item__main">
+                                            <p class="item__title item__title--plain">
+                                                {{ user.firstName }} {{ user.lastName }}
+                                            </p>
+                                            <p class="item__sub">
+                                                <span class="item__ellipsis">{{ user.email }}</span>
+                                            </p>
+                                        </div>
+
+                                        <div class="item__aside item__aside--tight">
+                                            @if (!user.isVerified) {
+                                                <span class="pill" data-phase="unverified">Unverified</span>
+                                            }
+                                            <span class="item__rel">{{ joined(user.joinedAt) }}</span>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        } @else {
+                            <p class="panel__empty">No users yet.</p>
+                        }
+                    </section>
+                </aside>
+            </div>
+        }
+    }
+</section>
