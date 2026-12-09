@@ -1,0 +1,257 @@
+@use '../../../../../styles/index.scss' as *;
+
+$sidebar-width: 15rem;
+$desktop: 64rem; // sidebar becomes permanent from here
+
+:host {
+    display: block;
+}
+
+.shell {
+    min-height: 100dvh;
+    background: $color-bg;
+
+    @media (min-width: $desktop) {
+        display: grid;
+        grid-template-columns: $sidebar-width minmax(0, 1fr);
+    }
+}
+
+// ---- Brand ----------------------------------------------------------------
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: $color-black;
+    text-decoration: none;
+
+    .logo {
+        background-color: $color-action-primary;
+        border: 2px solid $color-border;
+        border-radius: 5px;
+        padding: 0.15rem 0.5rem;
+
+        h4 {
+            margin: 0;
+            font-weight: 700;
+        }
+    }
+
+    h4 {
+        margin: 0;
+        font-weight: 500;
+    }
+}
+
+// ---- Mobile top bar -------------------------------------------------------
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(0.75rem, env(safe-area-inset-top)) 1.25rem 0.75rem;
+    background: $color-white;
+    border-bottom: 2px solid $color-border;
+
+    @media (min-width: $desktop) {
+        display: none;
+    }
+}
+
+.icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid $color-border;
+    border-radius: 10px;
+    background: $color-white;
+    color: $color-black;
+    font-size: 1.4rem;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 3px solid $color-black;
+        outline-offset: 2px;
+    }
+
+    &--plain {
+        border-color: transparent;
+        color: $color-text-secondary;
+        font-size: 1.25rem;
+
+        &:hover {
+            color: $color-black;
+            background: rgba($color-black, 0.05);
+        }
+    }
+}
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba($color-black, 0.4);
+
+    @media (min-width: $desktop) {
+        display: none;
+    }
+}
+
+// ---- Sidebar (drawer on mobile, permanent on desktop) ---------------------
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: min(18rem, 85vw);
+    padding: max(1rem, env(safe-area-inset-top)) 0.75rem max(1rem, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    background: $color-white;
+    border-right: 2px solid $color-border;
+
+    // closed: off-screen AND hidden, so keyboard focus can't land on hidden links
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+
+    &--open {
+        transform: none;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    @media (min-width: $desktop) {
+        position: sticky;
+        top: 0;
+        z-index: auto;
+        width: auto;
+        height: 100dvh;
+        transform: none;
+        visibility: visible;
+        transition: none;
+    }
+
+    &__brand {
+        padding: 0 0.5rem 1rem;
+    }
+
+    &__label {
+        margin: 0;
+        padding: 0.25rem 0.75rem 0.4rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: $color-text-muted;
+    }
+
+    &__nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    &__footer {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: auto;
+        padding-top: 0.75rem;
+        border-top: 1px solid $color-divider;
+    }
+
+    &__user {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__name,
+    &__role {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: $color-black;
+    }
+
+    &__role {
+        font-size: 0.7rem;
+        color: $color-text-muted;
+    }
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    color: $color-text-secondary;
+    text-decoration: none;
+
+    ion-icon {
+        flex-shrink: 0;
+        font-size: 1.25rem;
+    }
+
+    &:hover {
+        background: rgba($color-black, 0.05);
+        color: $color-black;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $color-black;
+        outline-offset: 2px;
+    }
+
+    &.active {
+        background: $color-action-primary;
+        border-color: $color-border;
+        font-weight: 600;
+        color: $color-black;
+    }
+}
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid $color-border;
+    border-radius: 50%;
+    background: $color-action-secondary;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: $color-black;
+}
+
+// ---- Page content ---------------------------------------------------------
+.content {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 2rem);
+    padding-bottom: max(clamp(1rem, 3vw, 2rem), env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar {
+        transition: none;
+    }
+}

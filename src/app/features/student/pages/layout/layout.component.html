@@ -1,0 +1,64 @@
+<div class="shell">
+    <!-- Mobile top bar -->
+    <header class="topbar">
+        <a class="brand" routerLink="/quizzes" aria-label="Quicktri home">
+            <div class="logo"><h4>Q</h4></div>
+            <h4>Quicktri</h4>
+        </a>
+
+        <button
+            class="icon-button"
+            type="button"
+            (click)="toggleMenu()"
+            [attr.aria-expanded]="menuOpen()"
+            aria-controls="student-sidebar"
+            aria-label="Toggle menu"
+        >
+            <ion-icon [name]="menuOpen() ? 'close-outline' : 'menu-outline'"></ion-icon>
+        </button>
+    </header>
+
+    @if (menuOpen()) {
+        <div class="backdrop" (click)="closeMenu()"></div>
+    }
+
+    <aside id="student-sidebar" class="sidebar" [class.sidebar--open]="menuOpen()" aria-label="Student navigation">
+        <a class="brand sidebar__brand" routerLink="/quizzes" aria-label="Quicktri home">
+            <div class="logo"><h4>Q</h4></div>
+            <h4>Quicktri</h4>
+        </a>
+
+        <p class="sidebar__label">Student</p>
+
+        <nav class="sidebar__nav">
+            @for (item of navItems; track item.path) {
+                <a
+                    class="nav-link"
+                    [routerLink]="item.path"
+                    [class.active]="isActive(item)"
+                    [attr.aria-current]="isActive(item) ? 'page' : null"
+                >
+                    <ion-icon [name]="item.icon"></ion-icon>
+                    <span>{{ item.label }}</span>
+                </a>
+            }
+        </nav>
+
+        @if (user(); as u) {
+            <div class="sidebar__footer">
+                <div class="avatar" aria-hidden="true">{{ initials() }}</div>
+                <div class="sidebar__user">
+                    <p class="sidebar__name">{{ u.firstName }} {{ u.lastName }}</p>
+                    <p class="sidebar__role">Student</p>
+                </div>
+                <button class="icon-button icon-button--plain" type="button" (click)="logout()" aria-label="Log out">
+                    <ion-icon name="log-out-outline"></ion-icon>
+                </button>
+            </div>
+        }
+    </aside>
+
+    <main class="content">
+        <router-outlet />
+    </main>
+</div>
